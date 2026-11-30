@@ -1,0 +1,1538 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Acme Checkout · Live Pricing Engine</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2309090b'/%3E%3Cpath d='M9 12h14l-1.5 10.5a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7L9 12Z' fill='none' stroke='%23fafafa' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M12.5 12V10a3.5 3.5 0 0 1 7 0v2' fill='none' stroke='%23fafafa' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        --bg: #08090a;
+        --surface: #0f1013;
+        --surface-2: #15171c;
+        --surface-hover: #1a1c22;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.14);
+        --text: #f3f4f6;
+        --text-muted: #9ca3af;
+        --text-dim: #6b7280;
+        --accent: #ffffff;
+        --emerald: #34d399;
+        --emerald-bg: rgba(52, 211, 153, 0.1);
+        --emerald-border: rgba(52, 211, 153, 0.25);
+        --red: #f87171;
+        --red-bg: rgba(248, 113, 113, 0.1);
+        --red-border: rgba(248, 113, 113, 0.28);
+        --amber: #fbbf24;
+        --amber-bg: rgba(251, 191, 36, 0.1);
+        --amber-border: rgba(251, 191, 36, 0.28);
+        --violet: #a78bfa;
+        --violet-bg: rgba(167, 139, 250, 0.1);
+        --violet-border: rgba(167, 139, 250, 0.28);
+        --radius: 10px;
+        --radius-sm: 7px;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI",
+          Roboto, sans-serif;
+        --font-mono: ui-monospace, "SF Mono", "Geist Mono", Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-sans);
+        font-size: 14px;
+        line-height: 1.5;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        height: 54px;
+        padding: 0 24px;
+        background: rgba(8, 9, 10, 0.85);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .topbar-left,
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        font-size: 14px;
+      }
+
+      .brand-icon {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: #fff;
+        color: #08090a;
+        display: grid;
+        place-items: center;
+      }
+
+      .brand-sep {
+        color: var(--text-dim);
+        font-weight: 400;
+      }
+
+      .brand-sub {
+        color: var(--text-muted);
+        font-weight: 400;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        font-size: 12px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .pill--link:hover {
+        border-color: var(--border-strong);
+        color: var(--text);
+        background: var(--surface-2);
+      }
+
+      .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: var(--emerald);
+        box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+      }
+
+      .container {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 24px 24px 64px;
+      }
+
+      .preset-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        margin-bottom: 20px;
+      }
+
+      .preset-label {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-dim);
+        margin-right: 4px;
+      }
+
+      .preset-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .preset-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text-muted);
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 120ms ease;
+      }
+
+      .preset-btn:hover {
+        border-color: var(--border-strong);
+        color: var(--text);
+        background: var(--surface-hover);
+      }
+
+      .preset-btn.is-active {
+        color: var(--text);
+        border-color: rgba(255, 255, 255, 0.28);
+        background: rgba(255, 255, 255, 0.07);
+      }
+
+      .pdot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+      }
+
+      .pdot--red {
+        background: var(--red);
+      }
+      .pdot--amber {
+        background: var(--amber);
+      }
+      .pdot--violet {
+        background: var(--violet);
+      }
+      .pdot--emerald {
+        background: var(--emerald);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(340px, 0.95fr);
+        gap: 20px;
+        align-items: start;
+      }
+
+      @media (max-width: 880px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .topbar {
+          padding: 0 14px;
+        }
+        .hide-sm {
+          display: none;
+        }
+      }
+
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+      }
+
+      .card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 16px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .card-title {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        margin: 0;
+      }
+
+      .card-meta {
+        font-size: 12px;
+        color: var(--text-dim);
+        font-family: var(--font-mono);
+      }
+
+      .card-body {
+        padding: 16px;
+      }
+
+      /* Cart Items */
+      .cart-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .cart-item {
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+      }
+
+      .item-thumb {
+        width: 36px;
+        height: 36px;
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border);
+        display: grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 600;
+        font-family: var(--font-mono);
+        color: var(--text-muted);
+      }
+
+      .item-name {
+        font-weight: 500;
+        font-size: 13.5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .item-sub {
+        font-size: 12px;
+        color: var(--text-dim);
+        font-family: var(--font-mono);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        height: 19px;
+        padding: 0 6px;
+        border-radius: 4px;
+        font-size: 10.5px;
+        font-weight: 500;
+        font-family: var(--font-mono);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .stepper {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface);
+        overflow: hidden;
+      }
+
+      .stepper button {
+        width: 26px;
+        height: 26px;
+        border: 0;
+        background: transparent;
+        color: var(--text-muted);
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+
+      .stepper button:hover {
+        background: var(--surface-hover);
+        color: var(--text);
+      }
+
+      .stepper span {
+        min-width: 24px;
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .item-price {
+        min-width: 68px;
+        text-align: right;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .catalog-row {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .chip-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 27px;
+        padding: 0 9px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 120ms ease;
+      }
+
+      .chip-btn:hover {
+        border-color: var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text);
+      }
+
+      .chip-btn.is-applied {
+        border-color: var(--emerald-border);
+        background: var(--emerald-bg);
+        color: var(--emerald);
+      }
+
+      .chip-btn.is-nonstackable {
+        border-color: var(--violet-border);
+      }
+
+      /* Region & Shipping */
+      .region-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      @media (max-width: 560px) {
+        .region-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+
+      .region-btn {
+        padding: 9px 8px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        text-align: left;
+        cursor: pointer;
+        transition: all 120ms ease;
+      }
+
+      .region-btn:hover {
+        border-color: var(--border-strong);
+      }
+
+      .region-btn.is-active {
+        border-color: rgba(255, 255, 255, 0.35);
+        background: rgba(255, 255, 255, 0.07);
+      }
+
+      .region-code {
+        display: block;
+        font-weight: 600;
+        font-size: 13px;
+      }
+
+      .region-rate {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--text-dim);
+      }
+
+      .rule-note {
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .shipping-toggle {
+        display: inline-flex;
+        gap: 6px;
+      }
+
+      /* Coupons */
+      .active-coupons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+        min-height: 30px;
+        align-items: center;
+      }
+
+      .coupon-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 28px;
+        padding: 0 8px 0 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        font-size: 12px;
+        font-family: var(--font-mono);
+      }
+
+      .coupon-pill small {
+        font-family: var(--font-sans);
+        color: var(--text-dim);
+      }
+
+      .coupon-pill button {
+        border: 0;
+        background: transparent;
+        color: var(--text-dim);
+        cursor: pointer;
+        padding: 0 2px;
+        line-height: 1;
+      }
+
+      .coupon-pill button:hover {
+        color: var(--text);
+      }
+
+      .muted-empty {
+        font-size: 12.5px;
+        color: var(--text-dim);
+      }
+
+      /* Summary */
+      .summary-card {
+        position: sticky;
+        top: 74px;
+      }
+
+      .summary-rows {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .srow {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13.5px;
+      }
+
+      .srow-label {
+        color: var(--text-muted);
+      }
+
+      .srow-val {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .srow--discount .srow-val {
+        color: var(--emerald);
+      }
+
+      .srow--sub {
+        font-size: 12px;
+        color: var(--text-dim);
+        padding-left: 10px;
+      }
+
+      .srow--warn .srow-val {
+        color: var(--amber);
+      }
+
+      .divider {
+        height: 1px;
+        background: var(--border);
+        margin: 12px 0;
+      }
+
+      .total-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .total-label {
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .total-val {
+        font-family: var(--font-mono);
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .total-val.is-negative {
+        color: var(--red);
+      }
+
+      .alert {
+        margin-top: 14px;
+        padding: 11px 12px;
+        border-radius: var(--radius-sm);
+        font-size: 12.5px;
+        line-height: 1.45;
+      }
+
+      .alert strong {
+        display: block;
+        margin-bottom: 3px;
+        font-size: 12.5px;
+      }
+
+      .alert code {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        padding: 1px 4px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.35);
+      }
+
+      .alert--red {
+        background: var(--red-bg);
+        border: 1px solid var(--red-border);
+        color: #fecaca;
+      }
+
+      .alert--amber {
+        background: var(--amber-bg);
+        border: 1px solid var(--amber-border);
+        color: #fde68a;
+      }
+
+      .alert--violet {
+        background: var(--violet-bg);
+        border: 1px solid var(--violet-border);
+        color: #ddd6fe;
+      }
+
+      .alert--emerald {
+        background: var(--emerald-bg);
+        border: 1px solid var(--emerald-border);
+        color: #a7f3d0;
+      }
+
+      .alert a {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .actions {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .btn {
+        width: 100%;
+        height: 38px;
+        padding: 0 14px;
+        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: all 120ms ease;
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn--primary {
+        background: #ffffff;
+        color: #08090a;
+      }
+
+      .btn--primary:hover:not(:disabled) {
+        background: #e5e7eb;
+      }
+
+      .btn--report {
+        background: var(--surface-2);
+        border-color: var(--border-strong);
+        color: var(--text);
+      }
+
+      .btn--report:hover:not(:disabled) {
+        background: var(--surface-hover);
+        border-color: rgba(255, 255, 255, 0.28);
+      }
+
+      .auto-triage-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        color: var(--text-dim);
+        margin-top: 2px;
+      }
+
+      .auto-triage-row label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+
+      details.inspector {
+        margin-top: 16px;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+      }
+
+      details.inspector summary {
+        cursor: pointer;
+        font-size: 12px;
+        color: var(--text-dim);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        list-style: none;
+      }
+
+      details.inspector summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .code-block {
+        margin: 10px 0 0;
+        padding: 10px 12px;
+        border-radius: var(--radius-sm);
+        background: #050607;
+        border: 1px solid var(--border);
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        line-height: 1.5;
+        color: #d1d5db;
+        overflow-x: auto;
+        max-height: 220px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+              <path d="M3 6h18" />
+              <path d="M16 10a4 4 0 0 1-8 0" />
+            </svg>
+          </span>
+          <span>Acme Store</span>
+          <span class="brand-sep">/</span>
+          <span class="brand-sub">Checkout</span>
+        </div>
+        <span class="pill hide-sm">
+          <span class="dot"></span>
+          <span>Live API · /api/checkout</span>
+        </span>
+      </div>
+
+      <div class="topbar-right">
+        <a
+          class="pill pill--link hide-sm"
+          href="https://github.com/akshaysajith-design/demo-pricing-engine"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>demo-pricing-engine ↗</span>
+        </a>
+        <a
+          class="pill pill--link"
+          href="https://eve-triage-station.vercel.app"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>Foreman Triage Station ↗</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="preset-bar" aria-label="Interactive demo presets">
+        <div class="preset-buttons">
+          <span class="preset-label">Demo Presets</span>
+          <button type="button" class="preset-btn is-active" data-preset="bugA">
+            <span class="pdot pdot--red"></span>
+            <span>Bug A · Stacked Coupons (-$5.00)</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="bugB">
+            <span class="pdot pdot--amber"></span>
+            <span>Bug B · CA Pre-Discount Tax ($88.25)</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="nonBug">
+            <span class="pdot pdot--violet"></span>
+            <span>Works as Designed · Non-Stackable</span>
+          </button>
+          <button type="button" class="preset-btn" data-preset="clean">
+            <span class="pdot pdot--emerald"></span>
+            <span>Clean Order</span>
+          </button>
+        </div>
+        <span class="card-meta" id="api-latency">POST /api/checkout</span>
+      </section>
+
+      <div class="grid">
+        <!-- Left Column: Cart + Region + Promos -->
+        <div class="stack">
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Cart Items</h2>
+              <span class="card-meta" id="cart-count">1 item</span>
+            </div>
+            <div class="card-body">
+              <div class="cart-list" id="cart-list"></div>
+              <div class="catalog-row">
+                <span class="preset-label">Add item</span>
+                <button type="button" class="chip-btn" data-add-sku="TEE-01">+ Heavyweight Tee ($40)</button>
+                <button type="button" class="chip-btn" data-add-sku="JKT-01">+ Technical Jacket ($100)</button>
+                <button type="button" class="chip-btn" data-add-sku="EBOOK-01">+ Field Guide · Digital ($30)</button>
+                <button type="button" class="chip-btn" data-add-sku="GC-50">+ Gift Card ($50)</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Promo Codes</h2>
+              <span class="card-meta">src/coupons.ts</span>
+            </div>
+            <div class="card-body">
+              <div class="active-coupons" id="active-coupons"></div>
+              <div class="catalog-row" style="margin-top: 0; padding-top: 10px;">
+                <span class="preset-label">Toggle code</span>
+                <button type="button" class="chip-btn" data-coupon="VIP50">VIP50 · 50% (stackable)</button>
+                <button type="button" class="chip-btn" data-coupon="WELCOME25">WELCOME25 · $25 (stackable)</button>
+                <button type="button" class="chip-btn" data-coupon="SAVE20">SAVE20 · 20% (stackable)</button>
+                <button type="button" class="chip-btn is-nonstackable" data-coupon="SINGLE10">SINGLE10 · 10% (non-stackable)</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <h2 class="card-title">Tax Region &amp; Shipping</h2>
+              <span class="card-meta">src/tax.ts</span>
+            </div>
+            <div class="card-body">
+              <div class="region-grid" id="region-grid"></div>
+              <div class="rule-note">
+                <span id="region-rule-text"></span>
+                <div class="shipping-toggle">
+                  <button type="button" class="chip-btn" data-shipping="0">Free Shipping ($0)</button>
+                  <button type="button" class="chip-btn" data-shipping="750">Standard ($7.50)</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Column: Live Order Summary -->
+        <aside class="card summary-card">
+          <div class="card-header">
+            <h2 class="card-title">Order Summary</h2>
+            <span class="card-meta" id="quote-status">Live</span>
+          </div>
+          <div class="card-body">
+            <div id="summary-content"></div>
+
+            <div id="anomaly-slot"></div>
+            <div id="report-result-slot"></div>
+
+            <div class="actions">
+              <button type="button" class="btn btn--primary" id="btn-pay">
+                Place Order
+              </button>
+              <button type="button" class="btn btn--report" id="btn-report">
+                <span>Report to Foreman Triage Board ↗</span>
+              </button>
+              <div class="auto-triage-row">
+                <label>
+                  <input type="checkbox" id="chk-auto-triage" checked />
+                  <span>Auto-run Triage Station in Sandbox</span>
+                </label>
+                <span>via /api/report</span>
+              </div>
+            </div>
+
+            <details class="inspector">
+              <summary>
+                <span>Live API Response JSON</span>
+                <span class="card-meta" id="inspector-code">200 OK</span>
+              </summary>
+              <pre class="code-block" id="raw-json">{}</pre>
+            </details>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <script>
+      const CATALOG = {
+        "TEE-01": {
+          sku: "TEE-01",
+          name: "Heavyweight Tee",
+          unitPriceCents: 4000,
+          category: "physical",
+          abbr: "TE",
+        },
+        "JKT-01": {
+          sku: "JKT-01",
+          name: "Technical Shell Jacket",
+          unitPriceCents: 10000,
+          category: "physical",
+          abbr: "JK",
+        },
+        "EBOOK-01": {
+          sku: "EBOOK-01",
+          name: "TypeScript Field Guide",
+          unitPriceCents: 3000,
+          category: "digital",
+          abbr: "DG",
+        },
+        "GC-50": {
+          sku: "GC-50",
+          name: "Store Gift Card",
+          unitPriceCents: 5000,
+          category: "gift_card",
+          abbr: "GC",
+        },
+      };
+
+      const COUPONS = {
+        VIP50: {
+          code: "VIP50",
+          type: "percent",
+          percentOff: 50,
+          stackable: true,
+          label: "50% off · stackable",
+        },
+        WELCOME25: {
+          code: "WELCOME25",
+          type: "fixed",
+          amountOffCents: 2500,
+          stackable: true,
+          label: "$25 off · stackable",
+        },
+        SAVE20: {
+          code: "SAVE20",
+          type: "percent",
+          percentOff: 20,
+          stackable: true,
+          label: "20% off · stackable",
+        },
+        SINGLE10: {
+          code: "SINGLE10",
+          type: "percent",
+          percentOff: 10,
+          stackable: false,
+          label: "10% off · non-stackable",
+        },
+      };
+
+      const REGIONS = [
+        { code: "OR", rateLabel: "0.00%", note: "Oregon · 0% sales tax" },
+        { code: "CA", rateLabel: "8.25%", note: "California · 8.25% · digital & shipping exempt" },
+        { code: "NY", rateLabel: "8.875%", note: "New York · 8.875% · digital & shipping taxed" },
+        { code: "TX", rateLabel: "6.25%", note: "Texas · 6.25% · digital & shipping taxed" },
+        { code: "DE", rateLabel: "0.00%", note: "Delaware · 0% sales tax" },
+      ];
+
+      const PRESETS = {
+        bugA: {
+          items: [{ ...CATALOG["TEE-01"], quantity: 1 }],
+          coupons: ["VIP50", "WELCOME25"],
+          region: "OR",
+          shippingCents: 0,
+        },
+        bugB: {
+          items: [{ ...CATALOG["JKT-01"], quantity: 1 }],
+          coupons: ["SAVE20"],
+          region: "CA",
+          shippingCents: 0,
+        },
+        nonBug: {
+          items: [{ ...CATALOG["TEE-01"], quantity: 1 }],
+          coupons: ["SINGLE10", "SAVE20"],
+          region: "CA",
+          shippingCents: 0,
+        },
+        clean: {
+          items: [{ ...CATALOG["TEE-01"], quantity: 1 }],
+          coupons: [],
+          region: "CA",
+          shippingCents: 0,
+        },
+      };
+
+      let state = {
+        activePreset: "bugA",
+        items: PRESETS.bugA.items.map((i) => ({ ...i })),
+        coupons: [...PRESETS.bugA.coupons],
+        region: PRESETS.bugA.region,
+        shippingCents: PRESETS.bugA.shippingCents,
+        lastStatus: 200,
+        lastPayload: null,
+        lastResponse: null,
+        loading: false,
+      };
+
+      function fmt(cents) {
+        const neg = cents < 0;
+        const abs = Math.abs(cents);
+        return `${neg ? "-" : ""}$${(abs / 100).toFixed(2)}`;
+      }
+
+      function stripUiFields(item) {
+        return {
+          sku: item.sku,
+          name: item.name,
+          unitPriceCents: item.unitPriceCents,
+          quantity: item.quantity,
+          category: item.category,
+        };
+      }
+
+      function stripCouponUi(code) {
+        const c = COUPONS[code];
+        if (c.type === "percent") {
+          return {
+            code: c.code,
+            type: "percent",
+            percentOff: c.percentOff,
+            stackable: c.stackable,
+          };
+        }
+        return {
+          code: c.code,
+          type: "fixed",
+          amountOffCents: c.amountOffCents,
+          stackable: c.stackable,
+        };
+      }
+
+      function renderCart() {
+        const list = document.getElementById("cart-list");
+        const totalQty = state.items.reduce((s, i) => s + i.quantity, 0);
+        document.getElementById("cart-count").textContent =
+          `${totalQty} ${totalQty === 1 ? "item" : "items"}`;
+
+        if (state.items.length === 0) {
+          list.innerHTML = `<div class="muted-empty">Your cart is empty. Add an item below or pick a demo preset above.</div>`;
+          return;
+        }
+
+        list.innerHTML = state.items
+          .map(
+            (item) => `
+          <div class="cart-item">
+            <div class="item-thumb">${item.abbr || item.sku.slice(0, 2)}</div>
+            <div>
+              <div class="item-name">
+                <span>${item.name}</span>
+                <span class="badge">${item.category}</span>
+              </div>
+              <div class="item-sub">${item.sku} · ${fmt(item.unitPriceCents)} each</div>
+            </div>
+            <div class="stepper">
+              <button type="button" data-qty-delta="-1" data-sku="${item.sku}" aria-label="Decrease quantity">−</button>
+              <span>${item.quantity}</span>
+              <button type="button" data-qty-delta="1" data-sku="${item.sku}" aria-label="Increase quantity">+</button>
+            </div>
+            <div class="item-price">${fmt(item.unitPriceCents * item.quantity)}</div>
+          </div>
+        `,
+          )
+          .join("");
+      }
+
+      function renderCoupons() {
+        const wrap = document.getElementById("active-coupons");
+        if (state.coupons.length === 0) {
+          wrap.innerHTML = `<span class="muted-empty">No promo codes applied.</span>`;
+        } else {
+          wrap.innerHTML = state.coupons
+            .map((code) => {
+              const c = COUPONS[code];
+              return `
+                <span class="coupon-pill">
+                  <span>${c.code}</span>
+                  <small>${c.label}</small>
+                  <button type="button" data-remove-coupon="${c.code}" aria-label="Remove ${c.code}">×</button>
+                </span>
+              `;
+            })
+            .join("");
+        }
+
+        document.querySelectorAll("[data-coupon]").forEach((btn) => {
+          const code = btn.getAttribute("data-coupon");
+          btn.classList.toggle("is-applied", state.coupons.includes(code));
+        });
+      }
+
+      function renderRegions() {
+        const grid = document.getElementById("region-grid");
+        grid.innerHTML = REGIONS.map(
+          (r) => `
+          <button type="button" class="region-btn ${state.region === r.code ? "is-active" : ""}" data-region="${r.code}">
+            <span class="region-code">${r.code}</span>
+            <span class="region-rate">${r.rateLabel}</span>
+          </button>
+        `,
+        ).join("");
+
+        const active = REGIONS.find((r) => r.code === state.region);
+        document.getElementById("region-rule-text").textContent = active ? active.note : "";
+
+        document.querySelectorAll("[data-shipping]").forEach((btn) => {
+          const val = Number(btn.getAttribute("data-shipping"));
+          btn.classList.toggle("is-applied", state.shippingCents === val);
+        });
+      }
+
+      function renderPresets() {
+        document.querySelectorAll("[data-preset]").forEach((btn) => {
+          btn.classList.toggle(
+            "is-active",
+            btn.getAttribute("data-preset") === state.activePreset,
+          );
+        });
+      }
+
+      function detectTaxAnomaly(quote) {
+        if (!quote || quote.taxCents <= 0 || quote.totalDiscountCents <= 0) {
+          return null;
+        }
+        const postDiscount = Math.max(0, quote.subtotalCents - quote.totalDiscountCents);
+        const taxableWithoutShipping = quote.taxableSubtotalCents - (state.region === "NY" || state.region === "TX" ? quote.shippingCents : 0);
+        if (taxableWithoutShipping > postDiscount) {
+          const rate = quote.taxCents / quote.taxableSubtotalCents;
+          const expectedBase = postDiscount + (state.region === "NY" || state.region === "TX" ? quote.shippingCents : 0);
+          const expectedTax = Math.round(expectedBase * rate);
+          const expectedTotal = postDiscount + expectedTax + quote.shippingCents;
+          return { expectedBase, expectedTax, expectedTotal };
+        }
+        return null;
+      }
+
+      function renderSummary() {
+        const summary = document.getElementById("summary-content");
+        const anomalySlot = document.getElementById("anomaly-slot");
+        const payBtn = document.getElementById("btn-pay");
+        const res = state.lastResponse;
+
+        if (!res) {
+          summary.innerHTML = `<div class="muted-empty">Calculating live quote…</div>`;
+          anomalySlot.innerHTML = "";
+          return;
+        }
+
+        document.getElementById("inspector-code").textContent =
+          `${state.lastStatus} ${res.ok ? "OK" : "Error"}`;
+        document.getElementById("raw-json").textContent = JSON.stringify(
+          { request: state.lastPayload, response: res },
+          null,
+          2,
+        );
+
+        if (!res.ok) {
+          const isCouponErr = res.errorType === "CouponError";
+          summary.innerHTML = `
+            <div class="srow">
+              <span class="srow-label">Status</span>
+              <span class="srow-val">${res.errorType || "Error"} (${state.lastStatus})</span>
+            </div>
+            <div class="divider"></div>
+            <div class="total-row">
+              <span class="total-label">Total</span>
+              <span class="total-val">—</span>
+            </div>
+          `;
+          anomalySlot.innerHTML = `
+            <div class="alert alert--violet">
+              <strong>${isCouponErr ? "CouponError (Intentional Validation)" : "Checkout Error"}</strong>
+              ${res.error}
+              ${isCouponErr ? `<br/>Code <code>${res.code}</code> has <code>stackable: false</code> — enforced in <code>src/coupons.ts</code>.` : ""}
+            </div>
+          `;
+          payBtn.disabled = true;
+          payBtn.textContent = "Cannot Place Order";
+          return;
+        }
+
+        const q = res.quote;
+        const taxAnomaly = detectTaxAnomaly(q);
+        const isNegative = q.totalCents < 0 || q.totalDiscountCents > q.subtotalCents;
+
+        const discountLines = q.discounts
+          .map(
+            (d) => `
+          <div class="srow srow--sub">
+            <span>Promo ${d.code}</span>
+            <span class="srow-val">-${fmt(d.amountCents)}</span>
+          </div>
+        `,
+          )
+          .join("");
+
+        summary.innerHTML = `
+          <div class="summary-rows">
+            <div class="srow">
+              <span class="srow-label">Subtotal</span>
+              <span class="srow-val">${fmt(q.subtotalCents)}</span>
+            </div>
+            ${
+              q.totalDiscountCents > 0
+                ? `
+              <div class="srow srow--discount">
+                <span class="srow-label">Total Discount</span>
+                <span class="srow-val">-${fmt(q.totalDiscountCents)}</span>
+              </div>
+              ${discountLines}
+            `
+                : ""
+            }
+            <div class="srow ${taxAnomaly ? "srow--warn" : ""}">
+              <span class="srow-label">Tax (${state.region} on ${fmt(q.taxableSubtotalCents)})</span>
+              <span class="srow-val">${fmt(q.taxCents)}</span>
+            </div>
+            <div class="srow">
+              <span class="srow-label">Shipping</span>
+              <span class="srow-val">${q.shippingCents === 0 ? "Free" : fmt(q.shippingCents)}</span>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="total-row">
+            <span class="total-label">Total Due</span>
+            <span class="total-val ${isNegative ? "is-negative" : ""}">${fmt(q.totalCents)}</span>
+          </div>
+        `;
+
+        if (isNegative) {
+          anomalySlot.innerHTML = `
+            <div class="alert alert--red">
+              <strong>Live Bug Detected · Negative Checkout Total</strong>
+              Combined discounts (<code>${fmt(q.totalDiscountCents)}</code>) exceed subtotal (<code>${fmt(q.subtotalCents)}</code>), leaving <code>totalCents: ${q.totalCents}</code> instead of <code>0</code>.
+            </div>
+          `;
+          payBtn.disabled = false;
+          payBtn.textContent = `Place Order (${fmt(q.totalCents)})`;
+        } else if (taxAnomaly) {
+          anomalySlot.innerHTML = `
+            <div class="alert alert--amber">
+              <strong>Live Bug Detected · Pre-Discount Sales Tax</strong>
+              Tax was calculated on gross <code>${fmt(q.taxableSubtotalCents)}</code> (${fmt(q.taxCents)}) instead of post-discount <code>${fmt(taxAnomaly.expectedBase)}</code> (${fmt(taxAnomaly.expectedTax)}). Expected total: <code>${fmt(taxAnomaly.expectedTotal)}</code>.
+            </div>
+          `;
+          payBtn.disabled = false;
+          payBtn.textContent = `Place Order (${fmt(q.totalCents)})`;
+        } else {
+          anomalySlot.innerHTML = "";
+          payBtn.disabled = q.subtotalCents === 0;
+          payBtn.textContent =
+            q.subtotalCents === 0 ? "Add Items to Checkout" : `Place Order (${fmt(q.totalCents)})`;
+        }
+      }
+
+      async function recalculate() {
+        const payload = {
+          items: state.items.map(stripUiFields),
+          coupons: state.coupons.map(stripCouponUi),
+          region: state.region,
+          shippingCents: state.shippingCents,
+        };
+        state.lastPayload = payload;
+        document.getElementById("quote-status").textContent = "Updating…";
+        const started = performance.now();
+
+        try {
+          const res = await fetch("/api/checkout", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const elapsed = Math.round(performance.now() - started);
+          state.lastStatus = res.status;
+          state.lastResponse = await res.json();
+          document.getElementById("api-latency").textContent =
+            `POST /api/checkout · ${res.status} · ${elapsed}ms`;
+          document.getElementById("quote-status").textContent = "Live";
+        } catch (err) {
+          state.lastStatus = 0;
+          state.lastResponse = { ok: false, error: err.message || "Network error" };
+          document.getElementById("quote-status").textContent = "Error";
+        }
+
+        renderSummary();
+      }
+
+      function buildTriageIssue() {
+        const res = state.lastResponse;
+        const payload = state.lastPayload;
+        const itemsText = payload.items
+          .map(
+            (i) =>
+              `- ${i.quantity} × ${i.name} (\`sku: "${i.sku}"\`, \`unitPriceCents: ${i.unitPriceCents}\`, \`category: "${i.category}"\`)`,
+          )
+          .join("\n");
+        const couponsText =
+          payload.coupons.length > 0
+            ? payload.coupons.map((c) => `- \`${JSON.stringify(c)}\``).join("\n")
+            : "- None";
+
+        if (res && !res.ok && res.errorType === "CouponError") {
+          return {
+            title: `Checkout blocks combining ${state.coupons.join(" + ")} promo codes`,
+            body: `A customer tried to apply multiple promo codes at checkout and received a CouponError: "${res.error}".\n\n### Cart & Input\n${itemsText}\n\n### Coupons\n${couponsText}\n\n### Region & Shipping\n- Region: \`"${payload.region}"\`\n- \`shippingCents\`: \`${payload.shippingCents}\`\n\n### API Response\n\`\`\`json\n${JSON.stringify(res, null, 2)}\n\`\`\``,
+          };
+        }
+
+        const q = res?.quote;
+        if (q && (q.totalCents < 0 || q.totalDiscountCents > q.subtotalCents)) {
+          return {
+            title: `Stacked coupons (${state.coupons.join(" + ")}) produce a negative checkout total (${fmt(q.totalCents)})`,
+            body: `When combining stackable coupons at checkout, \`calculateCheckout\` allows \`totalDiscountCents\` (${q.totalDiscountCents}) to exceed \`subtotalCents\` (${q.subtotalCents}), producing a negative \`totalCents\` (${q.totalCents}).\n\n### Reproduction Input\n${itemsText}\n\n### Coupons\n${couponsText}\n\n### Region & Shipping\n- Region: \`"${payload.region}"\`\n- \`shippingCents\`: \`${payload.shippingCents}\`\n\n### Expected\n- \`totalDiscountCents\` capped at \`${q.subtotalCents}\`\n- \`totalCents\` floored at \`${q.shippingCents}\` (never negative)\n\n### Actual (\`/api/checkout\`)\n\`\`\`json\n${JSON.stringify(q, null, 2)}\n\`\`\``,
+          };
+        }
+
+        const taxAnomaly = detectTaxAnomaly(q);
+        if (q && taxAnomaly) {
+          return {
+            title: `Checkout taxes pre-discount subtotal in ${payload.region} (${fmt(q.taxCents)} instead of ${fmt(taxAnomaly.expectedTax)})`,
+            body: `Applying a promo code in \`${payload.region}\` still calculates sales tax on the full pre-discount subtotal (\`${q.taxableSubtotalCents}\` cents) instead of the discounted subtotal (\`${taxAnomaly.expectedBase}\` cents).\n\n### Reproduction Input\n${itemsText}\n\n### Coupons\n${couponsText}\n\n### Region & Shipping\n- Region: \`"${payload.region}"\`\n- \`shippingCents\`: \`${payload.shippingCents}\`\n\n### Expected\n- \`taxableSubtotalCents\`: \`${taxAnomaly.expectedBase}\`\n- \`taxCents\`: \`${taxAnomaly.expectedTax}\` (${fmt(taxAnomaly.expectedTax)})\n- \`totalCents\`: \`${taxAnomaly.expectedTotal}\` (${fmt(taxAnomaly.expectedTotal)})\n\n### Actual (\`/api/checkout\`)\n\`\`\`json\n${JSON.stringify(q, null, 2)}\n\`\`\``,
+          };
+        }
+
+        return {
+          title: `Checkout pricing inquiry for ${payload.region} order`,
+          body: `Reported directly from the live Acme Checkout UI.\n\n### Request\n\`\`\`json\n${JSON.stringify(payload, null, 2)}\n\`\`\`\n\n### Response\n\`\`\`json\n${JSON.stringify(res, null, 2)}\n\`\`\``,
+        };
+      }
+
+      async function reportToForeman() {
+        const btn = document.getElementById("btn-report");
+        const slot = document.getElementById("report-result-slot");
+        const autoTriage = document.getElementById("chk-auto-triage").checked;
+        const issue = buildTriageIssue();
+
+        btn.disabled = true;
+        btn.innerHTML = `<span>Filing to Vercel Board…</span>`;
+        slot.innerHTML = "";
+
+        try {
+          const res = await fetch("/api/report", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              title: issue.title,
+              body: issue.body,
+              autoTriage,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || `HTTP ${res.status}`);
+          }
+          const taskId = data.task?.id ? ` (${data.task.id.slice(0, 8)})` : "";
+          slot.innerHTML = `
+            <div class="alert alert--emerald">
+              <strong>Filed to Foreman Triage Board${taskId}</strong>
+              ${autoTriage ? "Triage Station is claiming and reproducing this issue in Vercel Sandbox now. " : "Queued on Vercel Board. "}
+              <a href="${data.stationUrl}" target="_blank" rel="noopener noreferrer">Open Foreman Triage Station ↗</a>
+            </div>
+          `;
+        } catch (err) {
+          slot.innerHTML = `
+            <div class="alert alert--red">
+              <strong>Could not file to Foreman Board</strong>
+              ${err.message || "Unexpected error"}
+            </div>
+          `;
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<span>Report to Foreman Triage Board ↗</span>`;
+        }
+      }
+
+      function applyPreset(key) {
+        const p = PRESETS[key];
+        if (!p) return;
+        state.activePreset = key;
+        state.items = p.items.map((i) => ({ ...i }));
+        state.coupons = [...p.coupons];
+        state.region = p.region;
+        state.shippingCents = p.shippingCents;
+        document.getElementById("report-result-slot").innerHTML = "";
+        renderAll();
+        recalculate();
+      }
+
+      function renderAll() {
+        renderPresets();
+        renderCart();
+        renderCoupons();
+        renderRegions();
+      }
+
+      document.addEventListener("click", (e) => {
+        const presetBtn = e.target.closest("[data-preset]");
+        if (presetBtn) {
+          applyPreset(presetBtn.getAttribute("data-preset"));
+          return;
+        }
+
+        const addBtn = e.target.closest("[data-add-sku]");
+        if (addBtn) {
+          const sku = addBtn.getAttribute("data-add-sku");
+          const existing = state.items.find((i) => i.sku === sku);
+          if (existing) {
+            existing.quantity += 1;
+          } else {
+            state.items.push({ ...CATALOG[sku], quantity: 1 });
+          }
+          state.activePreset = "";
+          renderAll();
+          recalculate();
+          return;
+        }
+
+        const qtyBtn = e.target.closest("[data-qty-delta]");
+        if (qtyBtn) {
+          const sku = qtyBtn.getAttribute("data-sku");
+          const delta = Number(qtyBtn.getAttribute("data-qty-delta"));
+          const idx = state.items.findIndex((i) => i.sku === sku);
+          if (idx !== -1) {
+            state.items[idx].quantity += delta;
+            if (state.items[idx].quantity <= 0) {
+              state.items.splice(idx, 1);
+            }
+            state.activePreset = "";
+            renderAll();
+            recalculate();
+          }
+          return;
+        }
+
+        const rmCoupon = e.target.closest("[data-remove-coupon]");
+        if (rmCoupon) {
+          const code = rmCoupon.getAttribute("data-remove-coupon");
+          state.coupons = state.coupons.filter((c) => c !== code);
+          state.activePreset = "";
+          renderAll();
+          recalculate();
+          return;
+        }
+
+        const toggleCoupon = e.target.closest("[data-coupon]");
+        if (toggleCoupon) {
+          const code = toggleCoupon.getAttribute("data-coupon");
+          if (state.coupons.includes(code)) {
+            state.coupons = state.coupons.filter((c) => c !== code);
+          } else {
+            state.coupons.push(code);
+          }
+          state.activePreset = "";
+          renderAll();
+          recalculate();
+          return;
+        }
+
+        const regionBtn = e.target.closest("[data-region]");
+        if (regionBtn) {
+          state.region = regionBtn.getAttribute("data-region");
+          state.activePreset = "";
+          renderAll();
+          recalculate();
+          return;
+        }
+
+        const shipBtn = e.target.closest("[data-shipping]");
+        if (shipBtn) {
+          state.shippingCents = Number(shipBtn.getAttribute("data-shipping"));
+          state.activePreset = "";
+          renderAll();
+          recalculate();
+          return;
+        }
+      });
+
+      document.getElementById("btn-report").addEventListener("click", reportToForeman);
+      document.getElementById("btn-pay").addEventListener("click", () => {
+        const q = state.lastResponse?.quote;
+        const slot = document.getElementById("report-result-slot");
+        if (!q) return;
+        if (q.totalCents < 0) {
+          slot.innerHTML = `
+            <div class="alert alert--red">
+              <strong>Payment Gateway Rejected Negative Charge (${fmt(q.totalCents)})</strong>
+              Stripe cannot charge a negative amount. Click <strong>Report to Foreman Triage Board ↗</strong> to reproduce this bug automatically.
+            </div>
+          `;
+        } else {
+          slot.innerHTML = `
+            <div class="alert alert--emerald">
+              <strong>Simulated Order Placed (${fmt(q.totalCents)})</strong>
+              Calculated live via <code>POST /api/checkout</code> → <code>calculateCheckout()</code>.
+            </div>
+          `;
+        }
+      });
+
+      renderAll();
+      recalculate();
+    </script>
+  </body>
+</html>
